@@ -54,3 +54,13 @@ def test_minimal_config_resolves_urdf_relative_to_config(tmp_path: Path) -> None
 def test_config_rejects_non_minimal_or_invalid_values(mapping) -> None:
     with pytest.raises(ValueError):
         config_from_mapping(mapping)
+
+
+def test_root_config_example_parses() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    config = load_config(repo_root / "config.example.yaml")
+
+    assert config.group_name == "arm"
+    assert len(config.joint_names) == 6
+    assert config.base_frame == "base_link"
+    assert config.tip_frame == "tcp"
