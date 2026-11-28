@@ -1,16 +1,15 @@
-# Relative Pose Policy node example configuration.
-# Run with:
+# 相对位姿解算策略节点（Relative Pose Policy）配置示例
+# 启动方式：
 #   forge-relative-motion-policy --config config.example.yaml
 #
-# Resolves a relative Cartesian translation / orientation offset from the current measured
-# JointState via forward kinematics without commanding any motion (`motion.relative_pose`).
-# Supports either a single kinematic group at the top level (shown below) or multiple
-# disjoint groups under a top-level `groups:` mapping (shown in the commented section).
+# 本节点基于当前实测 JointState 与正运动学（FK），将相对平移/旋转偏移量解析为基座系目标绝对位姿
+#（对应只读查询工具 `motion.relative_pose`，本身不下发任何机械臂运动）。
+# 支持顶层单运动组模式（如下所示）或顶层 `groups:` 多运动组模式（见底部注释示例，二者互斥）。
 
-# Logical kinematic group name matched against incoming query `group_name` (non-empty string, required).
+# 匹配调用请求 `group_name` 的逻辑运动组名称（必填非空字符串）。
 group_name: arm
 
-# Ordered, unique list of URDF joint names belonging to this kinematic chain (list[str], required).
+# 该运动链包含的 URDF 关节有序唯一名称列表（必填非空字符串列表）。
 joint_names:
   - joint1
   - joint2
@@ -19,21 +18,17 @@ joint_names:
   - joint5
   - joint6
 
-# Path to the robot URDF model; relative paths resolve against the directory of this YAML file
-# (non-empty string, required).
+# 机器人 URDF 模型文件路径；若填写相对路径，则相对于当前 YAML 配置文件所在目录解析（必填非空字符串）。
 urdf_path: assets/robot.urdf
 
-# Root reference link name in the URDF in which resolved target poses are expressed
-# (non-empty string, required).
+# URDF 中作为输出目标位姿表达基准的根参考连杆/坐标系名称（必填非空字符串）。
 base_frame: base_link
 
-# End-effector / tool center point (TCP) link name in the URDF whose current pose is queried
-# (non-empty string, required).
+# URDF 中需要查询当前位姿的末端执行器 / 工具中心点（TCP）连杆名称（必填非空字符串）。
 tip_frame: tcp
 
 # ---------------------------------------------------------------------------
-# Multi-group mode alternative (mutually exclusive with top-level single-group keys;
-# joint sets across groups must be disjoint):
+# 多运动组模式替代写法（与上方顶层单组字段互斥；不同运动组之间的关节集合必须互不相交）：
 #
 # groups:
 #   right_arm:
