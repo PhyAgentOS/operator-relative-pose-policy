@@ -9,6 +9,11 @@ from forge_msgs import Pose
 
 from .config import RelativePosePolicyConfig
 
+# Real joint encoders at rest near soft stops can read a few milliradians outside
+# the nominal URDF range. A measured state is projected onto the range only inside
+# this small tolerance; anything further out is treated as a real limit violation.
+START_LIMIT_TOLERANCE_RAD = 0.05
+
 
 class ForwardKinematics(Protocol):
     def forward(self, positions: tuple[float, ...]) -> Pose: ...
@@ -17,6 +22,7 @@ class ForwardKinematics(Protocol):
 class ForgeKinematicsAdapter:
     def __init__(self, config: RelativePosePolicyConfig) -> None:
         model = RobotModel.from_urdf(config.urdf_path)
+        self._config = config
         self._group = model.create_group(
             name=config.group_name,
             joint_names=config.joint_names,
@@ -25,7 +31,28 @@ class ForgeKinematicsAdapter:
         )
 
     def forward(self, positions: tuple[float, ...]) -> Pose:
-        return matrix_to_pose(self._group.forward(positions))
+        return matrix_to_pose(self._group.forward(self.clamp_positions(positions)))
+
+    def clamp_positions(self, positions: tuple[float, ...]) -> tuple[float, ...]:
+        """Project a measured state onto the URDF range within one small tolerance.
+
+        Forward kinematics must use the measured robot attitude, while tolerating a
+        stationary encoder reading a few milliradians outside the soft limits; only a
+        value further out than ``START_LIMIT_TOLERANCE_RAD`` is treated as a fault.
+        """
+
+        values = np.asarray(positions, dtype=np.float64)
+        if values.shape != (len(self._config.joint_names),) or not np.all(np.isfinite(values)):
+            raise ValueError(
+                f"positions must be a finite vector of {len(self._config.joint_names)} joints"
+            )
+        lower = np.asarray(self._group.lower_limits, dtype=np.float64)
+        upper = np.asarray(self._group.upper_limits, dtype=np.float64)
+        if np.any(lower - values > START_LIMIT_TOLERANCE_RAD) or np.any(
+            values - upper > START_LIMIT_TOLERANCE_RAD
+        ):
+            raise ValueError("measured joint state is outside the URDF position limits")
+        return tuple(float(value) for value in np.clip(values, lower, upper))
 
 
 def pose_to_matrix(pose: Pose) -> np.ndarray:
@@ -99,4 +126,10 @@ def _quaternion_from_rotation(rotation: np.ndarray) -> tuple[float, float, float
     return qx / norm, qy / norm, qz / norm, qw / norm
 
 
-__all__ = ["ForgeKinematicsAdapter", "ForwardKinematics", "matrix_to_pose", "pose_to_matrix"]
+__all__ = [
+    "START_LIMIT_TOLERANCE_RAD",
+    "ForgeKinematicsAdapter",
+    "ForwardKinematics",
+    "matrix_to_pose",
+    "pose_to_matrix",
+]
