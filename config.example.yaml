@@ -1,0 +1,43 @@
+# 相对位姿解算策略节点（Relative Pose Policy）配置示例
+# 启动方式：
+#   forge-relative-motion-policy --config config.example.yaml
+#
+# 本节点基于当前实测 JointState 与正运动学（FK），将相对平移/旋转偏移量解析为基座系目标绝对位姿
+#（对应只读查询工具 `motion.relative_pose`，本身不下发任何机械臂运动）。
+# 支持顶层单运动组模式（如下所示）或顶层 `groups:` 多运动组模式（见底部注释示例，二者互斥）。
+
+# 匹配调用请求 `group_name` 的逻辑运动组名称（必填非空字符串）。
+group_name: arm
+
+# 该运动链包含的 URDF 关节有序唯一名称列表（必填非空字符串列表）。
+joint_names:
+  - joint1
+  - joint2
+  - joint3
+  - joint4
+  - joint5
+  - joint6
+
+# 机器人 URDF 模型文件路径；若填写相对路径，则相对于当前 YAML 配置文件所在目录解析（必填非空字符串）。
+urdf_path: assets/robot.urdf
+
+# URDF 中作为输出目标位姿表达基准的根参考连杆/坐标系名称（必填非空字符串）。
+base_frame: base_link
+
+# URDF 中需要查询当前位姿的末端执行器 / 工具中心点（TCP）连杆名称（必填非空字符串）。
+tip_frame: tcp
+
+# ---------------------------------------------------------------------------
+# 多运动组模式替代写法（与上方顶层单组字段互斥；不同运动组之间的关节集合必须互不相交）：
+#
+# groups:
+#   right_arm:
+#     joint_names: [right_joint1, right_joint2, right_joint3, right_joint4, right_joint5, right_joint6]
+#     urdf_path: assets/dual_arm.urdf
+#     base_frame: base_link
+#     tip_frame: right_tcp
+#   left_arm:
+#     joint_names: [left_joint1, left_joint2, left_joint3, left_joint4, left_joint5, left_joint6]
+#     urdf_path: assets/dual_arm.urdf
+#     base_frame: base_link
+#     tip_frame: left_tcp
