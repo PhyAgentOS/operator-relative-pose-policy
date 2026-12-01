@@ -2,6 +2,43 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## 节点接口与接线
+
+结合最新关节状态与机器人模型计算相对末端目标，查询返回的位姿可交给运动规划节点执行。
+
+| 运行入口 | 输入 | 输出 | 常见上游类型 | 常见下游类型 |
+| --- | --- | --- | --- | --- |
+| `forge-relative-motion-policy` | `tick`, `tool_in`, `joint_state` | `tool_out` | Gateway / 机器人 | Gateway |
+
+命令定义 · [pyproject.toml](pyproject.toml) (`forge-relative-motion-policy`)
+
+端口定义 · [query.py](src/relative_pose_policy_node/query.py) · [runner.py](src/relative_pose_policy_node/runner.py)
+
+[FR3 虚拟机器人 Skill 中的集成接线](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml)
+
+### Endpoint 注册与 Tool 映射
+
+提供节点通过 `tool_out` 通告描述符，从 `tool_in` 接收 Gateway 消息。对外 Tool ID 由部署 profile 的 `tools.specs` 配置。
+
+| Endpoint | Operation | 语义 | 功能 |
+| --- | --- | --- | --- |
+| `motion.relative_pose` | `resolve` | Query | 返回求解后的目标位姿。 |
+
+描述符与注册实现 · [query.py](src/relative_pose_policy_node/query.py) · [endpoint_lease.py](src/relative_pose_policy_node/endpoint_lease.py) · [runner.py](src/relative_pose_policy_node/runner.py)
+
+| 示例 profile 中的 Tool ID | Endpoint / operation | 映射来源 |
+| --- | --- | --- |
+| `motion.resolve_relative_pose` | `motion.relative_pose / resolve` | [adapter-franka-fr3 / gateway.yaml](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+
+请求与返回契约 · [TOOL_CONTRACTS.md](TOOL_CONTRACTS.md)
+
+### 版本适用范围
+
+| 分支 | 运行环境 | 对应版本源码 |
+| --- | --- | --- |
+| `master` | Forge 2.x | [pyproject.toml](pyproject.toml) · [接口实现](src/relative_pose_policy_node/query.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/operator-relative-pose-policy/blob/f66fbacc70b2f305a8f029db899f9ea6c759f44d/pyproject.toml) · [接口实现](https://github.com/PhyAgentOS/operator-relative-pose-policy/blob/f66fbacc70b2f305a8f029db899f9ea6c759f44d/src/relative_pose_policy_node/query.py) |
+
 ## BREAKING CHANGE：Forge 2.x / Dora 1.x 迁移
 
 本次从 Forge 1.x / Dora 0.4.x 升级需要协同部署。节点对接前必须对齐 Forge 包、Dora CLI/coordinator/daemon、本节点及上下游节点的版本；不支持在 Forge 1.x 部署中只替换单个节点。可执行产物也需要使用匹配环境重新构建和部署。仍使用旧技术栈的部署请保留在 `stable/1.x`。
