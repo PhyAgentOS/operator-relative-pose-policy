@@ -2,6 +2,43 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## Node interfaces and wiring
+
+Resolve a relative end-effector target from the latest joint state and the configured robot model. The query returns a pose that a motion planner can use.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `forge-relative-motion-policy` | `tick`, `tool_in`, `joint_state` | `tool_out` | gateway / robot | gateway |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`forge-relative-motion-policy`)
+
+Port definitions · [query.py](src/relative_pose_policy_node/query.py) · [runner.py](src/relative_pose_policy_node/runner.py)
+
+[Integration example in the FR3 fake-robot Skill](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml)
+
+### Endpoints and Tool bindings
+
+The provider announces its descriptor over `tool_out` and receives Gateway messages on `tool_in`. Public Tool IDs come from `tools.specs` in the deployment profile.
+
+| Endpoint | Operation | Semantics | What it does |
+| --- | --- | --- | --- |
+| `motion.relative_pose` | `resolve` | Query | Return the resolved target pose. |
+
+Descriptor and registration · [query.py](src/relative_pose_policy_node/query.py) · [endpoint_lease.py](src/relative_pose_policy_node/endpoint_lease.py) · [runner.py](src/relative_pose_policy_node/runner.py)
+
+| Tool ID in the example profile | Endpoint / operation | Binding source |
+| --- | --- | --- |
+| `motion.resolve_relative_pose` | `motion.relative_pose / resolve` | [adapter-franka-fr3 / gateway.yaml](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+
+Request and result contracts · [TOOL_CONTRACTS.md](TOOL_CONTRACTS.md)
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `master` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](src/relative_pose_policy_node/query.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/operator-relative-pose-policy/blob/f66fbacc70b2f305a8f029db899f9ea6c759f44d/pyproject.toml) · [interface](https://github.com/PhyAgentOS/operator-relative-pose-policy/blob/f66fbacc70b2f305a8f029db899f9ea6c759f44d/src/relative_pose_policy_node/query.py) |
+
 ## BREAKING CHANGE: Forge 2.x / Dora 1.x migration
 
 This migration from Forge 1.x / Dora 0.4.x requires coordinated deployment. Align the Forge packages, Dora CLI/coordinator/daemon, this node and its peer nodes before connecting a dataflow; replacing only one node in a Forge 1.x deployment is unsupported. Rebuild and redeploy executable artifacts with the matching environment. Keep `stable/1.x` for deployments that still use the previous stack.
